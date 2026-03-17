@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PersonaVoice AI</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:system-ui,sans-serif;background:#f9f9f7;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+    .wrap{max-width:960px;margin:0 auto}
+    .hero{text-align:center;margin-bottom:1.8rem}
+    .hero h1{font-size:2rem;font-weight:600;margin-bottom:8px}
+    .hero p{font-size:15px;color:#666;line-height:1.6}
+    .input-box{background:#fff;border:1px solid #e0e0e0;border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+    .input-label{font-size:12px;color:#888;margin-bottom:8px;letter-spacing:.06em;text-transform:uppercase}
+    .row{display:flex;gap:10px;align-items:flex-start}
+    textarea{flex:1;background:#f5f5f3;border:1px solid #e0e0e0;border-radius:10px;color:#1a1a1a;font-family:inherit;font-size:15px;padding:10px 12px;resize:none;height:52px;outline:none;transition:border .15s}
+    textarea:focus{border-color:#999}
+    textarea::placeholder{color:#aaa}
+    button.gen{background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:0 22px;height:52px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+    button.gen:disabled{opacity:.45;cursor:not-allowed}
+    button.gen:hover:not(:disabled){opacity:.82}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:1rem}
+    .card{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:1.1rem 1.2rem;transition:border .2s;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+    .card.animating{border-color:#888}
+    .card-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+    .av-t{background:#fff8e1}.av-c{background:#e3f2fd}.av-k{background:#e8f5e9}.av-m{background:#fce4ec}
+    .card-name{font-size:14px;font-weight:600;color:#1a1a1a}
+    .card-sub{font-size:11px;color:#999}
+    .card-body{font-size:13px;color:#444;line-height:1.72;background:#f9f9f7;border-radius:10px;padding:10px 12px;min-height:80px;margin-bottom:10px;border:1px solid #efefed}
+    .ph{color:#bbb;font-style:italic}
+    button.speak{width:100%;border:1px solid #e0e0e0;border-radius:10px;background:transparent;color:#666;font-family:inherit;font-size:13px;padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s,border .15s}
+    button.speak:hover:not(:disabled){background:#f5f5f3;border-color:#bbb;color:#1a1a1a}
+    button.speak:disabled{opacity:.4;cursor:not-allowed}
+    .speak-icon{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+    .si-t{background:#fff8e1;color:#e67700}
+    .si-c{background:#e3f2fd;color:#1971c2}
+    .si-k{background:#e8f5e9;color:#2f9e44}
+    .si-m{background:#fce4ec;color:#c2255c}
+    .bars{display:flex;align-items:center;gap:2px;margin-left:auto}
+    .bars span{display:block;width:3px;border-radius:2px;background:#ddd}
+    .bars span:nth-child(1){height:7px}.bars span:nth-child(2){height:13px}.bars span:nth-child(3){height:9px}.bars span:nth-child(4){height:16px}.bars span:nth-child(5){height:11px}.bars span:nth-child(6){height:6px}
+    .animating .bars span{animation:bar .45s ease-in-out infinite alternate}
+    .animating .bars span:nth-child(2){animation-delay:.08s}.animating .bars span:nth-child(3){animation-delay:.16s}.animating .bars span:nth-child(4){animation-delay:.04s}.animating .bars span:nth-child(5){animation-delay:.12s}
+    .status{text-align:center;font-size:12px;color:#999;min-height:18px;margin-bottom:.6rem}
+    .status.ok{color:#2f9e44}.status.err{color:#c92a2a}
+    @keyframes bar{from{transform:scaleY(1)}to{transform:scaleY(2.4)}}
+    @media(max-width:560px){.row{flex-direction:column}button.gen{width:100%}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>PersonaVoice AI</h1>
+    <p>Enter any sentence — four personalities will rewrite and speak it for you.</p>
+  </div>
+
+  <div class="input-box">
+    <div class="input-label">Your sentence</div>
+    <div class="row">
+      <textarea id="inp" placeholder="e.g. I want to learn programming." rows="2"></textarea>
+      <button class="gen" id="genBtn" onclick="generate()">Generate ›</button>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="cards">
+    <div class="card" id="card-teacher">
+      <div class="card-top"><div class="avatar av-t">🎓</div><div><div class="card-name">Teacher</div><div class="card-sub">Warm · Clear · Patient</div></div></div>
+      <div class="card-body" id="body-teacher"><span class="ph">Waiting for your sentence…</span></div>
+      <button class="speak" id="btn-teacher" disabled onclick="speak('teacher')">
+        <span class="speak-icon si-t" id="ico-teacher">▶</span>
+        <span id="lbl-teacher">Generate first</span>
+        <span class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+      </button>
+    </div>
+    <div class="card" id="card-ceo">
+      <div class="card-top"><div class="avatar av-c">💼</div><div><div class="card-name">CEO</div><div class="card-sub">Bold · Decisive · Sharp</div></div></div>
+      <div class="card-body" id="body-ceo"><span class="ph">Waiting for your sentence…</span></div>
+      <button class="speak" id="btn-ceo" disabled onclick="speak('ceo')">
+        <span class="speak-icon si-c" id="ico-ceo">▶</span>
+        <span id="lbl-ceo">Generate first</span>
+        <span class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+      </button>
+    </div>
+    <div class="card" id="card-comedian">
+      <div class="card-top"><div class="avatar av-k">🎤</div><div><div class="card-name">Comedian</div><div class="card-sub">Witty · Sarcastic · Fun</div></div></div>
+      <div class="card-body" id="body-comedian"><span class="ph">Waiting for your sentence…</span></div>
+      <button class="speak" id="btn-comedian" disabled onclick="speak('comedian')">
+        <span class="speak-icon si-k" id="ico-comedian">▶</span>
+        <span id="lbl-comedian">Generate first</span>
+        <span class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+      </button>
+    </div>
+    <div class="card" id="card-coach">
+      <div class="card-top"><div class="avatar av-m">🔥</div><div><div class="card-name">Motivational Coach</div><div class="card-sub">Fierce · Passionate · Unstoppable</div></div></div>
+      <div class="card-body" id="body-coach"><span class="ph">Waiting for your sentence…</span></div>
+      <button class="speak" id="btn-coach" disabled onclick="speak('coach')">
+        <span class="speak-icon si-m" id="ico-coach">▶</span>
+        <span id="lbl-coach">Generate first</span>
+        <span class="bars"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const stored={};
+let activeSpeaker=null;
+const personas=['teacher','ceo','comedian','coach'];
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function extractCore(raw){return raw.replace(/[.!?]+$/,'').trim();}
+
+function detectTopic(s){
+  s=s.toLowerCase();
+  if(/program|cod|software|develop|app|tech|computer/.test(s))return'tech';
+  if(/learn|study|educat|school|read|knowledge|skill/.test(s))return'learning';
+  if(/job|work|career|boss|office|salary|hire|fired/.test(s))return'work';
+  if(/health|fit|gym|exercise|diet|weight|run|sleep/.test(s))return'health';
+  if(/money|invest|save|rich|wealth|financ|budget/.test(s))return'money';
+  if(/love|relation|friend|family|trust|heart|feel/.test(s))return'personal';
+  if(/start|begin|new|change|try|risk|step|goal|dream/.test(s))return'growth';
+  return'general';
+}
+
+function teacherize(raw){
+  const core=extractCore(raw),topic=detectTopic(core),s=core.toLowerCase();
+  const intros={tech:["Let's unpack this step by step.","Technology can feel overwhelming at first, and that's completely okay.","Think of it like building with blocks —"],learning:["Every great skill begins with a single curious question.","Learning is a journey, not a destination —","Let's approach this with an open and patient mind."],work:["In any professional setting, clarity comes first.","Understanding your workplace begins with self-awareness.","Let's think through this carefully together."],health:["Taking care of yourself is the most important lesson of all.","Your body is incredibly wise — let's listen to it.","Good habits start with small, intentional steps."],money:["Financial wisdom is a skill anyone can develop with time.","Let's break down what this really means for you.","Understanding money starts with understanding your own habits."],personal:["Human connection is at the heart of all growth.","Emotions are information, not obstacles —","Let's explore this with kindness and curiosity."],growth:["Every big change begins with a single brave decision.","Growth feels uncomfortable — and that's how you know it's working.","Let's think about what this really means for your future."],general:["Great question to explore —","Let's look at this from a few different angles.","Understanding this begins with asking the right questions."]};
+  const closers=["Remember: understanding builds slowly, but it builds surely.","The fact that you're thinking about this already puts you ahead.","Take it one day at a time, and you will surprise yourself.","Learning isn't about being perfect — it's about being consistent.","Every expert in the world started exactly where you are right now."];
+  const action=s.includes('want to')?s.replace('want to','are going to').replace(/^i /,'you '):s.includes('need to')?s.replace('need to','should take time to').replace(/^i /,'you '):s.replace(/^i /,'you ').replace(/\bmy\b/g,'your').replace(/\bme\b/,'you');
+  return`${pick(intros[topic])} ${cap(action)}. ${pick(closers)}`;
+}
+
+function ceoize(raw){
+  const core=extractCore(raw),topic=detectTopic(core),s=core.toLowerCase();
+  const intros={tech:["Technology is the single greatest leverage point of our generation.","In today's market, code is currency.","Every competitive advantage is built on tech infrastructure."],learning:["Continuous learning is the only sustainable moat.","In a disrupted world, the learners will inherit the earth.","Skill acquisition is the highest-ROI investment you can make."],work:["Operational clarity drives exceptional outcomes.","Top performers don't wait — they execute.","Your work ethic is your brand."],health:["Peak performance starts with peak health — full stop.","You cannot scale a broken system. Optimize yourself first.","Energy management is the new time management."],money:["Capital allocation is a skill that compounds over decades.","Wealth is built through discipline, not luck.","Your financial decisions today are your options tomorrow."],personal:["Relationships are your most undervalued asset.","Emotional intelligence drives organizational success.","Culture eats strategy for breakfast — and it starts with you."],growth:["Growth is not a phase — it's a mindset.","Leaders don't wait for permission to evolve.","Disruption starts with the decision to move forward."],general:["Here's the bottom line.","Let me be direct about this.","The data points to one conclusion."]};
+  const action=s.includes('want to')?s.replace('want to','am committed to executing on').replace(/^i /,'we '):s.includes('need to')?s.replace('need to','must prioritize').replace(/^i /,'we '):s.replace(/^i /,'we ').replace(/\bmy\b/g,'our').replace(/\blearn\b/g,'master').replace(/\btry\b/g,'execute');
+  const closers=["Commit to it. Execute it. Own the result.","That's not a plan — that's a mandate.","The window of opportunity is open. Move now.","Strategy without execution is just noise.","This is how market leaders are made."];
+  return`${pick(intros[topic])} ${cap(action)}. ${pick(closers)}`;
+}
+
+function comedianize(raw){
+  const core=extractCore(raw),topic=detectTopic(core),s=core.toLowerCase();
+  const setups={tech:[`So apparently ${s} — which is fantastic news, because I just finished my third hour of staring at a blinking cursor.`,`${cap(s)}. Bold move. Enjoy explaining to your parents what you do for a living for the rest of your life.`,`${cap(s)}, they said. It'll be fun, they said. It's mostly Googling error messages, they did NOT say.`],learning:[`${cap(s)}. Beautiful. I too wanted to learn things, until Netflix got a new season of everything.`,`Ah yes — ${s}. The classic five stages: excitement, YouTube, confusion, more YouTube, and crying.`,`${cap(s)}. Incredible goal. Step one: buy a book. Step two: place it decoratively on your shelf.`],work:[`${cap(s)}. Inspiring. I too believe in hard work, which is why I think about it constantly while doing nothing.`,`So the plan is: ${s}. Bold strategy. Have you tried just lying on your resume like a normal person?`,`${cap(s)}. Love that energy at this point in the day when napping feels morally correct.`],health:[`${cap(s)}. Day one of every single January of my entire life, and yet here we are.`,`Ah, ${s}. The human body: capable of incredible things, if only it weren't so attached to the couch.`,`${cap(s)}. My body responded to this statement with a notification that said "lol, ok champ."`],money:[`${cap(s)}. Fascinating goal. I too had money once. Brief, beautiful summer.`,`So we're talking about ${s}? My wallet just opened its notes app and typed "please no."`,`Financial goals! Love it. Step one: ${s}. Step two: panic. Step three: check if avocado toast is really the problem.`],personal:[`${cap(s)}. Incredibly wholesome. I'm not crying, you're crying, we're all crying.`,`Ah, ${s}. Real talk though — that hits different at 2am.`,`${cap(s)}. Therapy said the same thing and charged me $200 for it. You're getting it free. You're welcome.`],growth:[`${cap(s)}. Powerful. Life-changing. I wrote that in my journal three years ago and then took a long nap.`,`${cap(s)}. Absolutely. Right after I finish this episode. And this snack. And this whole bag.`,`So we're doing ${s} now? Cool cool cool. No thoughts. Completely calm. Totally not spiraling.`],general:[`${cap(s)}. Deep. Profound. I need a moment to absorb the magnitude of what you just said.`,`Oh wow, ${s}? Nobody has ever had this realization in the history of humanity. Congratulations.`,`${cap(s)}. Breaking: local person achieves incredible insight. More at 11.`]};
+  return pick(setups[topic]);
+}
+
+function coachize(raw){
+  const core=extractCore(raw),topic=detectTopic(core),s=core.toLowerCase();
+  const fires={tech:[`LISTEN TO ME. ${cap(s)} — and that single decision could change the entire trajectory of your life. Technology is power. Learning it is how ordinary people become extraordinary. You are not behind. You are RIGHT ON TIME. Now get up, open that laptop, and go build something the world has never seen!`,`You said "${s}" — do you understand how massive that is?! In a world drowning in distraction, YOU chose to level up. Every line of code you write is a statement that says: I REFUSE to stay average. So push through the confusion, push through the bugs, push through the doubt — because on the other side is a version of you that is UNSTOPPABLE!`],learning:[`Oh you want to know something? The fact that you said "${s}" already separates you from 90% of people who just TALK about changing their life. Knowledge is not just power — it is FREEDOM. Every single thing you learn is a weapon against mediocrity. Don't you dare give up when it gets hard. That's exactly when the magic happens!`,`I need you to hear this: ${s}. YES. That desire in your chest right now — that hunger — FEED IT. Great minds are not born, they are BUILT. Day by day, lesson by lesson, failure by glorious failure. You are in the arena and that alone makes you remarkable!`],work:[`${cap(s)} — and I need you to say that with your CHEST! Your career is not something that happens to you, it is something you CREATE. Every single day you show up, every single email you send, every single moment you choose excellence over ease — it compounds. The life you want is waiting on the other side of the work you're willing to do. NOW GO DO IT!`,`You want this? Then go GET it! Nobody is coming to hand you your dreams on a silver platter. You said "${s}" — now back it up. Show up early. Stay late. Outwork your doubt. Outlast your fear. Because champions are not made in the comfort zone — they are FORGED in the struggle!`],health:[`Your body is a GIFT and it is waiting for you to honor it! You said "${s}" — now I need you to mean it with every single cell in your body. One rep, one meal, one walk, one good night of sleep at a time. This is not about looking good. This is about FEELING ALIVE. You deserve to feel absolutely incredible in this one body you have been given!`,`I'm going to be straight with you: ${s} is not just a goal — it is a declaration that YOU MATTER. That your health matters. That your energy matters. That your future matters. Stop waiting for Monday. Stop waiting for the perfect moment. The moment is RIGHT NOW and it is BEGGING you to step into it!`],money:[`${cap(s)}! And I am HERE for it! Financial freedom is not a fantasy — it is a DECISION made one dollar at a time. You are not broke, you are pre-wealthy and you just haven't realized it yet. Stop spending energy on things that drain you and start investing in things that GROW you. Your financial breakthrough is not luck — it is a PLAN executed daily!`,`Let me tell you something: every wealthy person you admire started with a thought just like yours — "${s}." The gap between where you are and where you want to be is NOT talent. It is not luck. It is DISCIPLINE. Build the habit. Trust the process. And do not stop until the dream becomes your reality!`],personal:[`This is so important — ${s}. Do you feel that? That's your soul speaking. Real connection, real love, real relationships — they are the whole POINT. Don't you dare take the people you love for granted. And don't you dare take YOURSELF for granted. You are worthy of deep connection. Say that again. You are worthy of LOVE. Now go show up for the people who matter!`,`${cap(s)} — and I want you to hold that truth tightly! Life moves fast and people who love you deserve to know it. Vulnerability is not weakness — it is the most COURAGEOUS thing a human being can do. Lead with your heart. You will never regret it!`],growth:[`You have NO idea how close you are! "${cap(s)}" — those words are the beginning of a whole new chapter of your life. Every journey starts with exactly this moment, this decision, this breath. Fear is just excitement without permission. GIVE YOURSELF PERMISSION. The you that is waiting on the other side of this change is going to be BREATHTAKING!`,`I BELIEVE IN YOU — and more importantly, you need to believe in yourself! ${cap(s)}. That is not wishful thinking, that is a BLUEPRINT. Write it down. Say it out loud. Put it everywhere. Because what you focus on GROWS. And your growth? It is just getting started. The world is not ready for what you are becoming!`],general:[`Stop right there — because what you just said is MORE important than you realize. "${cap(s)}" — that thought came from somewhere deep and real inside of you. Do NOT dismiss it. Do NOT shrink from it. You were put on this earth with gifts that the world desperately needs. The only question is: will you be brave enough to USE them? I know you will!`,`Can I tell you something? Most people go their entire lives never daring to even THINK what you just thought. And here you are. Awake. Aware. HUNGRY for more. That is not ordinary. That is extraordinary. So take that feeling — that spark right now — and let it set your whole life on FIRE!`]};
+  return pick(fires[topic]);
+}
+
+/* ── Voice selectors ─────────────────────────── */
+function getFemaleVoice(voices){
+  const priority=['samantha','karen','moira','victoria','fiona','tessa','veena','allison','ava','susan','zira','catherine','serena','amelie','google uk english female','google us english female'];
+  for(const name of priority){
+    const v=voices.find(v=>v.name.toLowerCase().includes(name));
+    if(v)return v;
+  }
+  return voices.find(v=>/female|woman/i.test(v.name))||null;
+}
+
+function getMaleVoice(voices){
+  const priority=['daniel','david','alex','fred','oliver','thomas','james','mark','aaron','google uk english male','google us english male'];
+  for(const name of priority){
+    const v=voices.find(v=>v.name.toLowerCase().includes(name)&&!/female|woman/i.test(v.name));
+    if(v)return v;
+  }
+  return voices.find(v=>/male|man/i.test(v.name)&&!/female|woman/i.test(v.name))||null;
+}
+
+function generate(){
+  const raw=document.getElementById('inp').value.trim();
+  if(!raw){document.getElementById('inp').focus();setStatus('Please enter a sentence first.','err');return;}
+  stopAll();
+  setStatus('Transforming across all four personas…');
+  document.getElementById('genBtn').disabled=true;
+  document.getElementById('genBtn').textContent='Working…';
+  personas.forEach(p=>{document.getElementById('body-'+p).innerHTML='<span class="ph">Writing…</span>';document.getElementById('btn-'+p).disabled=true;document.getElementById('lbl-'+p).textContent='Generating…';delete stored[p];});
+  setTimeout(()=>{
+    try{
+      stored.teacher=teacherize(raw);
+      stored.ceo=ceoize(raw);
+      stored.comedian=comedianize(raw);
+      stored.coach=coachize(raw);
+      personas.forEach(p=>{
+        document.getElementById('body-'+p).textContent=stored[p];
+        document.getElementById('btn-'+p).disabled=false;
+        document.getElementById('lbl-'+p).textContent='Speak aloud';
+      });
+      setStatus('All four voices ready — click Speak aloud on any card!','ok');
+    }catch(e){setStatus('Something went wrong. Try again.','err');}
+    document.getElementById('genBtn').disabled=false;
+    document.getElementById('genBtn').textContent='Generate ›';
+  },350);
+}
+
+function stopAll(){
+  if(speechSynthesis.speaking)speechSynthesis.cancel();
+  personas.forEach(p=>{
+    document.getElementById('card-'+p).classList.remove('animating');
+    document.getElementById('ico-'+p).textContent='▶';
+    if(stored[p])document.getElementById('lbl-'+p).textContent='Speak aloud';
+  });
+  activeSpeaker=null;
+}
+
+function speak(p){
+  if(!stored[p])return;
+  if(activeSpeaker===p){stopAll();return;}
+  stopAll();
+  activeSpeaker=p;
+  document.getElementById('card-'+p).classList.add('animating');
+  document.getElementById('ico-'+p).textContent='⏹';
+  document.getElementById('lbl-'+p).textContent='Speaking…';
+
+  const voices=speechSynthesis.getVoices();
+  const utt=new SpeechSynthesisUtterance(stored[p]);
+
+  if(p==='teacher'){
+    /* ♀ Female — warm, slow, nurturing */
+    utt.pitch=1.15; utt.rate=0.87; utt.volume=1;
+    const v=getFemaleVoice(voices);
+    if(v)utt.voice=v;
+
+  }else if(p==='ceo'){
+    /* ♂ Male — deep, authoritative, measured */
+    utt.pitch=0.80; utt.rate=0.83; utt.volume=1;
+    const v=getMaleVoice(voices);
+    if(v)utt.voice=v;
+
+  }else if(p==='comedian'){
+    /* Energetic, fast, punchy */
+    utt.pitch=1.30; utt.rate=1.20; utt.volume=1;
+    const v=voices.find(v=>/google us english|en-us/i.test(v.name.toLowerCase()))||voices.find(v=>/english/i.test(v.name));
+    if(v)utt.voice=v;
+
+  }else if(p==='coach'){
+    /* ♀ Female — fierce, elevated, urgent energy */
+    utt.pitch=1.20; utt.rate=1.05; utt.volume=1;
+    const v=getFemaleVoice(voices);
+    if(v)utt.voice=v;
+  }
+
+  utt.onend=utt.onerror=()=>{
+    document.getElementById('card-'+p).classList.remove('animating');
+    document.getElementById('ico-'+p).textContent='▶';
+    document.getElementById('lbl-'+p).textContent='Speak aloud';
+    if(activeSpeaker===p)activeSpeaker=null;
+  };
+  speechSynthesis.speak(utt);
+}
+
+function setStatus(m,c=''){
+  const el=document.getElementById('status');
+  el.textContent=m;el.className='status '+c;
+}
+document.getElementById('inp').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generate();}
+});
+speechSynthesis.onvoiceschanged=()=>{};
+</script>
+</body>
+</html>
